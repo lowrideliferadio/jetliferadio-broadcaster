@@ -1,0 +1,16 @@
+# /etc/systemd/system/etb-live-relay.service  (example — fill /etc/etb-live-relay.env on the server, never in git)
+[Unit]
+Description=ET Broadcaster browser GO LIVE relay
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/etb-live-relay.env
+ExecStart=/usr/bin/python3 /opt/etb-live-relay/live_relay.py
+Restart=on-failure
+User=etb
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

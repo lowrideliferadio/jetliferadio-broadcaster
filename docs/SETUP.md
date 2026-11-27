@@ -155,9 +155,39 @@ The public site uses the clean URL only: [https://jetlifeapparel.com](https://je
 
 - Header button, a button under the car deck, a nav jump to the carousel, and a footer link — all open in a new tab.
 - The bottom carousel loads the latest products from the shop's public Shopify `products.json` (newest `published_at` first), with image, name and price, each linking to its product page in a new tab. If that feed is down, it falls back to `assets/shop/latest.json`.
+
 - A GitHub Action in the site repo (`Refresh apparel carousel`) can refresh that fallback file about every six hours.
 
+## 7b. Jet Life Recordings videos
+
+The public site embeds the official [Jet Life Recordings](https://www.youtube.com/@jetliferecordings) channel (`UCpwOvOFobbf-qg-gMhrdymQ`) with a youtube-nocookie player and a thumbnail strip of the latest uploads.
+
+- `tools/refresh-videos.py` reads the public RSS feed (`https://www.youtube.com/feeds/videos.xml?channel_id=UCpwOvOFobbf-qg-gMhrdymQ`) and writes `assets/video/latest.json`. No API key.
+- A GitHub Action (`Refresh YouTube videos`) runs about every six hours, offset from the apparel refresh, and only commits when the list changes.
+- If that JSON cannot load, the player falls back to the channel uploads playlist (`UUpwOvOFobbf-qg-gMhrdymQ`).
+- Starting a video pauses the radio stream, and starting the radio pauses the video.
+
+
 ---
+
+
+
+## 6b. Control room upgrades (ready, waiting on the stream server)
+
+The Jet Life control room in this repo now matches the Lowride control-room upgrades, restyled in black / white / gold, and pointed only at `stream.jetliferadio.com`:
+
+- Library **Edit tags** and **Bulk rename** (title / artist).
+- **Schedule editor** — add, edit, delete and reorder shows (name, host, days, times, description, playblock, colour, overlap warning). The public site reads `GET /api/schedule` when prelaunch is off, and `assets/schedule/latest.json` until then.
+- **On Air Studio** — GO LIVE from the Mac app (Jet Life profile / Keychain) or from this browser (needs the relay in `relay/`), Voice FX voice changer (including Alien) with a pitch slider, PTT, mic and music faders, auto-duck, meters, Sound FX pads (3 pages × 12, 24 built-in drops plus your own), and a music bed.
+- **Videos** — upload MP4 / MOV / WebM for the in-dash player on jetliferadio.com (`POST /api/videos` …, public `GET /api/public/videos`). The preview site keeps using the Jet Life Recordings YouTube channel until that API exists.
+
+None of this is on the air yet: it still needs the second stream stack, DNS for `stream.jetliferadio.com`, **new** Jet Life API tokens and a DJ password (do not reuse Lowride's), and the relay env (`LIVE_TARGET` on a Jet Life mount). The public site stays in prelaunch until you flip it.
+
+To try it on this computer without touching the live station:
+
+```bash
+python3 test/mock_station.py    # http://127.0.0.1:8771
+```
 
 ## 8. Cutover order (short)
 

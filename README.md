@@ -7,7 +7,9 @@ This is **not** a GitHub fork of `et-broadcaster-mac`, so the two trees can dive
 ## What is in here
 
 - `mac-app/` — ET Broadcaster Studio **0.3.0**, with a **station switch** (Lowride Life Radio / Jet Life Radio). Each station keeps its own Keychain URL, API token and DJ password. Existing Lowride logins keep working. End GO LIVE before switching stations.
-- `control-room/` — the web control room for `stream.jetliferadio.com` (Library, Live Control, Schedule, Playblocks, Listeners, Health, Settings, Stream Fix). Library now has a working **Edit tags / Bulk rename** page. See `control-room/API-LIBRARY.md`.
+- `control-room/` — the web control room for `stream.jetliferadio.com` (On Air Studio, Library, Live Control, Schedule, Videos, Playblocks, Listeners, Health, Settings, Stream Fix). Includes **Edit tags / Bulk rename**, a **schedule editor**, **GO LIVE** (Mac app or this browser) with a voice changer and Sound FX pads, and **MP4 uploads** for the public video player. See `control-room/README.md` and `control-room/API-LIBRARY.md`.
+- `relay/` — optional browser GO LIVE process (ffmpeg → this station’s live DJ input). Env example only; never commit `LIVE_TARGET` passwords.
+- `test/` — local stand-in API (`mock_station.py`) and Playwright checks. Default port **8771** so it does not collide with other local work.
 - `config/` — example Icecast and Caddy files for a **second**, standalone station. Every password is `CHANGE_ME`.
 
 ## Get a new .dmg

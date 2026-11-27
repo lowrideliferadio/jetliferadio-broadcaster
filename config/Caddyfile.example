@@ -16,6 +16,10 @@ stream.jetliferadio.com {
 	handle /status-json.xsl {
 		reverse_proxy 127.0.0.1:8000
 	}
+	# Browser GO LIVE relay (separate process). Put this ABOVE the catch-all API proxy.
+	handle /ws/live-source* {
+		reverse_proxy 127.0.0.1:8099
+	}
 	handle {
 		reverse_proxy 127.0.0.1:8080
 	}

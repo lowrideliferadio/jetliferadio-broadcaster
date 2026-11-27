@@ -21,17 +21,19 @@ function demoGeo() {
     geo_enabled:true, attribution:'IP Geolocation by DB-IP (db-ip.com), CC BY 4.0', example_data:true};
 }
 /* Demo fixtures (only used with ?demo=1) — for previews/mockups without a server. */
-function demo(path) {
+const DEMO_EDITS = {}; let DEMO_MAC_LIVE = false;
+let DEMO_SHOWS = null; let DEMO_VIDEOS = []; let DEMO_VID_N = 0;
+function demo(path, opt = {}) {
   const now = Date.now() / 1000, H = 3600;
   const T = [
-    ['Candy Paint Sundays', 'Slow & Low Crew', 'music', 252, -9.8, 92], ['Three-Wheel Motion', 'Hydraulic Soul', 'music', 228, -11.2, 88],
-    ['Whittier Boulevard Glide', 'Duke Esquire', 'music', 261, -13.6, 96], ['Hop & Bounce', 'La Reina Azul', 'music', 216, -10.4, 101],
-    ['Chrome Spokes', 'Westside Velvet', 'music', 238, -12.1, 84], ['Laid Back Lane', 'Velvet Tone', 'music', 249, -14.9, 78],
-    ['Midnight Hop', 'Hydraulic Soul', 'music', 245, -10.9, 94], ['Low & Slow Anthem', 'Slow & Low Crew', 'music', 233, -9.1, 90],
-    ['Station ID 04', 'Lowride Life Radio', 'id', 9, -15.5, null], ['Promo – Sunday Car Show', 'Lowride Life Radio', 'promo', 30, -16.8, null],
-    ['Jingle – E.T. Sweeper', 'Lowride Life Radio', 'jingle', 6, -13.0, null], ['Airhorn', 'Sound FX', 'sfx', 2, -12.0, null],
-    ['Sunday Cruise Detail Shop', 'Commercial', 'commercial', 30, -15.9, null], ['Cruise Night Recap', 'News Desk', 'news', 95, -17.2, null],
-    ['Interview – Chapter President', 'Lowride Life Radio', 'interview', 412, -18.4, null], ['Velvet Night', 'Duke Esquire', 'music', 274, -11.7, 82]];
+    ['Kamikaze Drive', 'Curren$y & Harry Fraud', 'music', 252, -9.8, 92], ['Colorblast', 'Curren$y & Harry Fraud', 'music', 228, -11.2, 88],
+    ['Jet Life Theme', 'Jet Life Recordings', 'music', 261, -13.6, 96], ['Runway Lights', 'Curren$y', 'music', 216, -10.4, 101],
+    ['Cabin Pressure', 'Curren$y & Harry Fraud', 'music', 238, -12.1, 84], ['Pilot Talk', 'Jet Life Recordings', 'music', 249, -14.9, 78],
+    ['Andretti', 'Curren$y', 'music', 245, -10.9, 94], ['The Stoned Immaculate', 'Curren$y', 'music', 233, -9.1, 90],
+    ['Station ID 04', 'Jet Life Radio', 'id', 9, -15.5, null], ['Promo – Weekend Jet Life', 'Jet Life Radio', 'promo', 30, -16.8, null],
+    ['Jingle – Jet Life Sweeper', 'Jet Life Radio', 'jingle', 6, -13.0, null], ['Airhorn', 'Sound FX', 'sfx', 2, -12.0, null],
+    ['Jet Life Apparel', 'Commercial', 'commercial', 30, -15.9, null], ['New Release Recap', 'News Desk', 'news', 95, -17.2, null],
+    ['Interview – Curren$y', 'Jet Life Radio', 'interview', 412, -18.4, null], ['How Fly', 'Curren$y', 'music', 274, -11.7, 82]];
   const tracks = T.map((t, i) => ({id:i + 1, title:t[0], artist:t[1], type:t[2], duration:t[3], lufs:t[4], gain_db:-16 - t[4], bpm:t[5], plays:40 - i * 2, added_at:now - i * 86400 * 0.9}));
   const samples = Array.from({length:288}, (_, i) => { const t = now - 24 * H + i * 300; const k = i / 287; const hr = (16.5 + k * 24) % 24 - 16.5 + 24 * k * 0;
     const hrs = ((new Date(t * 1000).getUTCHours() - 6 + 24) % 24) + new Date(t * 1000).getUTCMinutes() / 60;
@@ -40,9 +42,44 @@ function demo(path) {
   const pk = samples.reduce((a, s, i) => s.listeners > samples[a].listeners ? i : a, 0); const f = 1173 / samples[pk].listeners; samples.forEach(s => s.listeners = Math.round(s.listeners * f));
   samples[samples.length - 1].listeners = 921;
   const p = path.split('?')[0];
+  tracks.forEach(t => Object.assign(t, DEMO_EDITS[t.id] || {}));
+  const libM = /^\/api\/library\/(\d+)$/.exec(p);
+  if (libM && opt.method === 'PATCH') { const id = +libM[1], b = JSON.parse(opt.body || '{}'); DEMO_EDITS[id] = {...(DEMO_EDITS[id] || {}), ...b}; return Promise.resolve({...tracks.find(t => t.id === id), ...DEMO_EDITS[id]}); }
+  if (p === '/api/library/bulk' && (opt.method === 'PUT' || opt.method === 'POST')) {
+    const updates = (JSON.parse(opt.body || '{}').updates || []);
+    updates.forEach(u => { DEMO_EDITS[u.id] = {...(DEMO_EDITS[u.id] || {}), ...u}; });
+    return Promise.resolve({ok:true, updates: updates.length});
+  }
+  if (p === '/api/studio/cmd') { const b = JSON.parse(opt.body || '{}'); DEMO_MAC_LIVE = b.cmd === 'golive.start' ? true : b.cmd === 'golive.stop' ? false : DEMO_MAC_LIVE; return Promise.resolve({ok:true, detail:DEMO_MAC_LIVE ? 'going live' : 'live ended - AutoDJ resumes'}); }
+  if (p === '/api/remote/state') return Promise.resolve({studio:{connected:true, status:{live:{on:DEMO_MAC_LIVE, state:DEMO_MAC_LIVE ? 'on air' : 'ready'}, decks:{}}}});
+  function bootShows() {
+    if (DEMO_SHOWS) return DEMO_SHOWS;
+    const sh = [['Overnight Flight', 'mon,tue,wed,thu,fri,sat,sun', 0, 360, '#3A3A3A', 'AutoDJ', 'Standard Rotation', 1],
+      ['Morning Departure', 'mon,tue,wed,thu,fri', 360, 600, '#C9A24A', 'AutoDJ', 'Standard Rotation', 1],
+      ['Cabin Pressure', 'mon,tue,wed,thu,fri', 600, 960, '#8A8A8A', 'DJ E.T.', 'Standard Rotation', 1],
+      ['Andretti Afternoon', 'mon,tue,wed,thu,fri', 960, 1140, '#C9A24A', 'AutoDJ', 'Afternoon Drive', 2],
+      ['Pilot Talk', 'mon,tue,wed,thu,fri', 1140, 1320, '#B8B8B8', 'AutoDJ', 'Standard Rotation', 1],
+      ['After Hours', 'mon,tue,wed,thu,fri,sat,sun', 1320, 1440, '#2A2A2A', 'AutoDJ', 'Standard Rotation', 1],
+      ['Weekend Jet Life', 'sat,sun', 600, 1320, '#C9A24A', 'Guest DJs', 'Afternoon Drive', 2]]
+      .map(([name, days, start_min, end_min, color, host, playblock, playblock_id], i) => ({id:i + 1, name, days, start_min, end_min, color, host, playblock, playblock_id, description:null}));
+    DEMO_SHOWS = sh; return sh;
+  }
+  const tm = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
+  const applyShow = (sh, b) => { for (const k of ['name','host','description','color','playblock_id']) if (k in b) sh[k] = b[k];
+    if (b.days) sh.days = Array.isArray(b.days) ? b.days.join(',') : b.days; if (b.start) sh.start_min = tm(b.start); if (b.end) sh.end_min = tm(b.end); return sh; };
+  if (p === '/api/shows' && opt.method === 'POST') { const b = JSON.parse(opt.body || '{}'); const sh = {id: Math.max(0, ...bootShows().map(s => s.id)) + 1}; bootShows().push(applyShow(sh, b)); return Promise.resolve(sh); }
+  const sm = /^\/api\/shows\/(\d+)$/.exec(p);
+  if (sm && opt.method === 'PATCH') { const id = +sm[1], b = JSON.parse(opt.body || '{}'); const sh = bootShows().find(s => s.id === id); applyShow(sh, b); return Promise.resolve(sh); }
+  if (sm && opt.method === 'DELETE') { DEMO_SHOWS = bootShows().filter(s => s.id !== +sm[1]); return Promise.resolve({ok:true}); }
+  if (p === '/api/videos' && (!opt.method || opt.method === 'GET')) return Promise.resolve({videos: DEMO_VIDEOS, usage:{used_bytes:0, quota_bytes:20e9, disk_free_bytes:40e9}});
+  if (p.startsWith('/api/videos') && opt.method === 'POST') { DEMO_VID_N++; const v = {id:DEMO_VID_N, title:'Demo clip', status:'ready', enabled:true, duration:12, width:1280, height:720, size:1000, src:'', poster:''}; DEMO_VIDEOS.push(v); return Promise.resolve(v); }
+  const vm = /^\/api\/videos\/(\d+)$/.exec(p);
+  if (vm && opt.method === 'PATCH') { const id=+vm[1], b=JSON.parse(opt.body||'{}'); const v=DEMO_VIDEOS.find(x=>x.id===id); Object.assign(v, b); return Promise.resolve(v); }
+  if (vm && opt.method === 'DELETE') { DEMO_VIDEOS = DEMO_VIDEOS.filter(x => x.id !== +vm[1]); return Promise.resolve({ok:true}); }
+  if (p === '/api/videos/order' && opt.method === 'PUT') { const order = JSON.parse(opt.body||'{}').order||[]; DEMO_VIDEOS.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)); return Promise.resolve({ok:true}); }
   const R = {
-    '/api/nowplaying': {station:'Lowride Life Radio', on_air:true, mode:'normal', source:'live', live:true, now:{title:'Candy Paint Sundays', artist:'Slow & Low Crew', type:'music', duration:252, elapsed:37}, listeners:921, peak_today:1173, peak_all_time:2406, show:'Afternoon Drive',
-      streams:{mp3:'https://stream.lowrideliferadio.com/stream', aac:'https://stream.lowrideliferadio.com/stream.aac', hls:'https://stream.lowrideliferadio.com/hls/live.m3u8'}},
+    '/api/nowplaying': {station:'Jet Life Radio', on_air:true, mode:'normal', source:'live', live:true, now:{title:tracks[0].title, artist:tracks[0].artist, type:'music', duration:252, elapsed:37}, listeners:921, peak_today:1173, peak_all_time:2406, show:'Andretti Afternoon',
+      streams:{mp3:'https://stream.jetliferadio.com/stream', aac:'https://stream.jetliferadio.com/stream.aac'}},
     '/api/health': {ok:true, icecast:true, liquidsoap:true, mode:'normal', live_connected:true, listeners:921, peak_today:1173, load:[0.06, 0.05, 0.04], time:now,
       mounts:{stream:{listeners:744, bitrate:128}, 'stream.aac':{listeners:177, bitrate:96}}},
     '/api/library/tree': {total:4812, media_types:[['music', 'Music', 4391], ['sfx', 'Sound FX', 96], ['jingle', 'Jingle', 64], ['promo', 'Promo', 38], ['id', 'Station ID', 24], ['news', 'News', 112], ['commercial', 'Commercial', 41], ['interview', 'Interview', 46]].map(([type, label, count]) => ({type, label, count})),
@@ -50,23 +87,19 @@ function demo(path) {
       storage:{used_bytes:61.4e9, quota_bytes:150e9}},
     '/api/library': tracks,
     '/api/queue': [[5, 'manual'], [9, 'event:Top-of-hour Station ID'], [3, 'request'], [10, 'show:Afternoon Drive'], [4, 'manual'], [7, 'request']].map(([id, src], i) => ({id:i + 1, track_id:id, title:tracks[id - 1].title, artist:tracks[id - 1].artist, type:tracks[id - 1].type, duration:tracks[id - 1].duration, source:src})),
-    '/api/history': [{ts:now - 37, kind:'track', title:'Candy Paint Sundays', artist:'Slow & Low Crew', duration:252, listeners:921},
-      {ts:now - 60, kind:'live', title:'Live DJ connected', listeners:918}, {ts:now - 289, kind:'track', title:'Midnight Hop', artist:'Hydraulic Soul', duration:245, listeners:904},
-      {ts:now - 298, kind:'track', title:'Station ID 02', artist:'Lowride Life Radio', duration:9, listeners:897}, {ts:now - 547, kind:'track', title:'Laid Back Lane', artist:'Velvet Tone', duration:249, listeners:880},
+    '/api/history': [{ts:now - 37, kind:'track', title:tracks[0].title, artist:tracks[0].artist, duration:252, listeners:921},
+      {ts:now - 60, kind:'live', title:'Live DJ connected', listeners:918}, {ts:now - 289, kind:'track', title:'Andretti', artist:'Curren$y', duration:245, listeners:904},
+      {ts:now - 298, kind:'track', title:'Station ID 02', artist:'Jet Life Radio', duration:9, listeners:897}, {ts:now - 547, kind:'track', title:'Pilot Talk', artist:'Jet Life Recordings', duration:249, listeners:880},
       {ts:now - 1590, kind:'kill', title:'RESTORE: normal operation', listeners:850}, {ts:now - 1602, kind:'kill', title:'KILL (safe): live + mic cut, AutoDJ on air', listeners:851},
-      {ts:now - 1820, kind:'track', title:'Chrome & Candy', artist:'Duke Esquire', duration:258, listeners:861}, {ts:now - 2080, kind:'track', title:'Hop & Bounce', artist:'La Reina Azul', duration:216, listeners:842},
-      {ts:now - 2310, kind:'track', title:'Chrome Spokes', artist:'Westside Velvet', duration:238, listeners:830}],
-    '/api/schedule': (() => { const sh = [['Overnight Lowride', 'mon,tue,wed,thu,fri,sat,sun', 0, 360, '#3A3F55', 'AutoDJ', 'Standard Rotation'], ['Morning Cruise', 'mon,tue,wed,thu,fri', 360, 600, '#3A8DFF', 'AutoDJ', 'Standard Rotation'],
-      ['Midday Oldies', 'mon,tue,wed,thu,fri', 600, 900, '#7A5CFF', 'AutoDJ', 'Oldies Block'], ['Afternoon Drive', 'mon,tue,wed,thu,fri', 900, 1140, '#CCA847', 'DJ E.T.', 'Afternoon Drive'],
-      ['Daily Request Show', 'mon,tue,wed,thu,fri,sat,sun', 1140, 1260, '#EC50A3', 'DJ E.T.', 'Request Hour'], ['Late Night Slow Jams', 'mon,tue,wed,thu,fri,sat,sun', 1260, 1440, '#2D8C6A', 'AutoDJ', 'Slow Jams'],
-      ['Saturday Hop Shop', 'sat', 360, 1140, '#ED7334', 'Guest DJs', 'Car Show Bangers'], ['Sunday Car Show Live', 'sun', 360, 1140, '#E0281D', 'DJ E.T. on location', 'Sunday Classics']]
-      .map(([name, days, start_min, end_min, color, host, playblock], i) => ({id:i + 1, name, days, start_min, end_min, color, host, playblock}));
+      {ts:now - 1820, kind:'track', title:'How Fly', artist:'Curren$y', duration:258, listeners:861}, {ts:now - 2080, kind:'track', title:'Runway Lights', artist:'Curren$y', duration:216, listeners:842},
+      {ts:now - 2310, kind:'track', title:'Cabin Pressure', artist:'Curren$y & Harry Fraud', duration:238, listeners:830}],
+    '/api/schedule': (() => { const sh = bootShows();
       const d = new Date(new Date().toLocaleString('en-US', {timeZone:'America/Chicago'})); const m = d.getHours() * 60 + d.getMinutes(); const wd = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.getDay()];
       return {shows:sh, current:sh.find(s => s.days.includes(wd) && s.start_min <= m && m < s.end_min), tz:'America/Chicago'}; })(),
     '/api/listeners': {current:921, peak_today:1173, peak_all_time:2406, samples},
     '/api/listeners/geo': demoGeo(),
     '/api/audit': [{ts:now - 1590, actor:'dashboard', action:'kill:restore', detail:''}, {ts:now - 1602, actor:'mac-studio', action:'kill:safe', detail:'mic feedback'}],
-    '/api/playblocks': [{name:'Standard Rotation', slots:[{type:'music'}, {type:'music'}, {type:'id'}, {type:'music'}, {type:'promo'}]}, {name:'Afternoon Drive', slots:[{type:'music'}, {type:'jingle'}, {type:'music'}, {type:'id'}, {type:'music'}, {type:'commercial'}]}, {name:'Request Hour', slots:[{type:'music'}, {type:'music'}, {type:'jingle'}]}],
+    '/api/playblocks': [{id:1, name:'Standard Rotation', slots:[{type:'music'}, {type:'music'}, {type:'id'}, {type:'music'}, {type:'promo'}]}, {id:2, name:'Afternoon Drive', slots:[{type:'music'}, {type:'jingle'}, {type:'music'}, {type:'id'}, {type:'music'}, {type:'commercial'}]}, {id:3, name:'Request Hour', slots:[{type:'music'}, {type:'music'}, {type:'jingle'}]}],
     '/api/rules': {artist_min:60, title_min:180, album_min:30, type_exempt:['id', 'jingle', 'sfx', 'promo', 'commercial']},
     '/api/events': [{name:'Top-of-hour Station ID', kind:'hourly', minute:0, type:'id', enabled:1}, {name:'Spot break :30', kind:'hourly', minute:30, type:'commercial', enabled:1}],
     '/api/kill': {mode:'safe', live_connected:true},

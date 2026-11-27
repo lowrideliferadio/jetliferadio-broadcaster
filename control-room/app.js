@@ -15,10 +15,11 @@ async function api(path, opt = {}) {
   return r.json();
 }
 const post = (p, b, m = 'POST') => api(p, {method:m, body:JSON.stringify(b || {})});
+window.ETB_API = api;
 
 /* ---------------- header / now playing ---------------- */
 function setNP(d) {
-  NP = d; NP_T0 = performance.now() / 1000 - (d.now?.elapsed || 0);
+  NP = d; window.NP_STATE = d; NP_T0 = performance.now() / 1000 - (d.now?.elapsed || 0);
   MODE = d.mode; LIVE = d.live;
   $('#npT').textContent = d.now?.title || '—'; $('#npA').textContent = [d.now?.artist, TYPES[d.now?.type] || d.now?.type].filter(Boolean).join('  ·  ');
   $('#npShow').textContent = (d.show || 'AutoDJ').toUpperCase();
@@ -116,7 +117,7 @@ async function loadLib() {
   $('#libCount').textContent = `${rows.length} ITEMS`;
   window._LIBROWS = rows;
   $('#tracks').innerHTML = `<tr><th><input type="checkbox" id="tagChkAll" title="Select all"></th><th></th><th>Title / Artist</th><th>Type</th><th>Length</th><th>Loudness</th><th>BPM</th><th>Plays</th><th>Added</th></tr>` +
-    rows.map((r, i) => `<tr data-id="${r.id}" class="${SEL === r.id ? 'sel' : ''}"><td><input type="checkbox" class="tag-chk" data-id="${r.id}"></td><td><img class="art" src="${r.art || 'assets/art-' + (r.id % 2) + '.jpg'}"></td><td><div class="ttl">${esc(r.title)}</div><div class="sub2">${esc(r.artist)}</div></td>
+    rows.map((r, i) => `<tr data-id="${r.id}" class="${SEL === r.id ? 'sel' : ''}"><td><input type="checkbox" class="tag-chk" data-id="${r.id}" aria-label="Select ${esc(r.title)}"></td><td><img class="art" src="${r.art || 'assets/art-' + (r.id % 2) + '.jpg'}"></td><td><div class="ttl">${esc(r.title)}</div><div class="sub2">${esc(r.artist)}</div></td>
       <td><span class="tag t-${r.type}">${TYPES[r.type]}</span></td><td class="num">${fmt(r.duration)}</td><td class="sub2">${r.lufs != null ? r.lufs.toFixed(1) + ' LUFS · ' + (r.gain_db >= 0 ? '+' : '') + r.gain_db.toFixed(1) + ' dB' : '—'}</td>
       <td class="sub2">${r.bpm ? r.bpm.toFixed(0) : '—'}</td><td class="sub2">${r.plays || 0}</td><td class="sub2">${new Date(r.added_at * 1000).toLocaleDateString()}</td></tr>`).join('');
   $$('#tracks tr[data-id]').forEach(tr => { tr.onclick = e => { if (e.target.closest('input')) return; SEL = +tr.dataset.id; $$('#tracks tr').forEach(x => x.classList.toggle('sel', x === tr)); }; tr.ondblclick = () => qadd(0); });
@@ -173,31 +174,30 @@ $('#tagForm') && ($('#tagForm').onsubmit = async e => {
   e.preventDefault();
   const ids = JSON.parse($('#tagModal').dataset.ids || '[]');
   const err = $('#tagErr'); if (err) err.textContent = '';
-  let updates = [];
+  let updates;
   if (!$('#tagBulk').hidden) {
     const artistAll = $('#tagArtistAll').value.trim();
-    updates = $$('#tagBulkList .tag-bulk-row').map(row => ({
-      id: +row.dataset.id,
-      title: row.querySelector('.bt').value.trim(),
-      artist: artistAll || row.querySelector('.ba').value.trim()
-    }));
-  } else {
-    updates = [{ id: ids[0], title: $('#tagTitle').value.trim(), artist: $('#tagArtist').value.trim() }];
-  }
+    updates = $$('#tagBulkList .tag-bulk-row').map(row => ({id: +row.dataset.id, title: row.querySelector('.bt').value.trim(), artist: artistAll || row.querySelector('.ba').value.trim()}));
+  } else updates = [{id: ids[0], title: $('#tagTitle').value.trim(), artist: $('#tagArtist').value.trim()}];
   if (updates.some(u => !u.title)) { if (err) err.textContent = 'Every track needs a title.'; return; }
-  try {
-    if (updates.length === 1) {
-      await api('/api/library/' + updates[0].id, { method: 'PATCH', body: JSON.stringify({ title: updates[0].title, artist: updates[0].artist }) });
-    } else {
-      await api('/api/library/bulk', { method: 'PUT', body: JSON.stringify({ updates }) });
-    }
-    closeTagModal();
-    await loadLib();
-    try { setNP(await api('/api/nowplaying')); } catch (e) {}
-  } catch (ex) {
-    if (err) err.textContent = 'Could not save names: ' + (ex.message || ex) + '. The station server must support PATCH /api/library/:id and PUT /api/library/bulk (see control-room/API-LIBRARY.md).';
+  updates = updates.filter(u => { const r = trackById(u.id) || {}; return u.title !== (r.title || '') || u.artist !== (r.artist || ''); });
+  if (!updates.length) { closeTagModal(); return; }
+  const btn = $('#tagSave'); btn.disabled = true; let done = 0; const failed = [];
+  // One PATCH /api/library/:id per track (the route ET Broadcaster already has). Optional PUT /api/library/bulk is documented for a future Jet Life server.
+  for (const u of updates) {
+    btn.textContent = updates.length > 1 ? `Saving ${done + 1}/${updates.length}…` : 'Saving…';
+    try { await post('/api/library/' + u.id, {title: u.title, artist: u.artist}, 'PATCH'); done++; }
+    catch (ex) { failed.push(`${u.title}: ${ex.message || ex}`); }
   }
+  btn.disabled = false; btn.textContent = 'Save names';
+  if (failed.length) { err.textContent = `Saved ${done} of ${updates.length}. Not saved — ${failed.join(' · ')}`; }
+  else { closeTagModal(); toastCR(done === 1 ? 'Name saved' : `${done} names saved`); }
+  loadLib();
+  try { setNP(await api('/api/nowplaying')); } catch (x) {}
 });
+function toastCR(t) { let e = $('#crToast'); if (!e) { e = document.createElement('div'); e.id = 'crToast'; e.className = 'cr-toast'; document.body.appendChild(e); }
+  e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); }
+window.toastCR = toastCR;
 
 
 function setUpStatus(msg, cls) {
@@ -296,7 +296,7 @@ async function loadCal() {
     `<div class="body" style="grid-template-columns:56px repeat(${CALN},1fr)"><div>${Array.from({length:24}, (_, h) => `<div class="hr">${String(h).padStart(2, '0')}:00</div>`).join('')}</div>` +
     cols.map((d, i) => `<div class="col" style="height:${24 * H}px">${s.shows.filter(x => x.days.split(',').includes(D[d])).map(x => {
       const live = i === 0 && s.current && s.current.id === x.id;
-      return `<div class="show ${live ? 'live' : ''}" style="--sc:${x.color};top:${x.start_min / 60 * H + 2}px;height:${(x.end_min - x.start_min) / 60 * H - 4}px"><b>${esc(x.name)}</b><small>${hhmm(x.start_min)}–${hhmm(x.end_min)} · ${esc(x.host || '')}</small><br><small style="opacity:.75">▸ ${esc(x.playblock || '')}</small></div>`; }).join('')}
+      return `<div class="show ${live ? 'live' : ''}" data-sid="${x.id}" title="Tap to edit" style="--sc:${x.color};top:${x.start_min / 60 * H + 2}px;height:${(x.end_min - x.start_min) / 60 * H - 4}px"><b>${esc(x.name)}</b><small>${hhmm(x.start_min)}–${hhmm(x.end_min)} · ${esc(x.host || '')}</small><br><small style="opacity:.75">▸ ${esc(x.playblock || '')}</small></div>`; }).join('')}
       ${i === 0 ? `<div class="nowline" style="top:${(now.getHours() + now.getMinutes() / 60) * H}px"></div>` : ''}</div>`).join('') + `</div>`;
   const body = cal.querySelector('.body'); body.scrollTop = Math.max(0, (now.getHours() - 3) * H);
 }

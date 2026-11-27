@@ -1,0 +1,4 @@
+# Inside the existing stream.jetliferadio.com { ... } block, ABOVE the catch-all reverse_proxy to the API:
+handle /ws/live-source* {
+	reverse_proxy 127.0.0.1:8099
+}
