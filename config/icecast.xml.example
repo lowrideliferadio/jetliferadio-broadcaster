@@ -1,0 +1,45 @@
+<!--
+  Example Icecast 2.4 mounts for a standalone Jet Life station.
+  Run this as a SECOND Icecast (or a second machine). Do not drop these
+  mounts into the live Lowride Icecast without a full review — that
+  process is on the air.
+
+  Replace every CHANGE_ME before use. No real passwords belong in git.
+-->
+<icecast>
+  <hostname>stream.jetliferadio.com</hostname>
+  <listen-socket>
+    <port>8000</port>
+  </listen-socket>
+  <admin>admin@jetliferadio.com</admin>
+  <authentication>
+    <admin-user>admin</admin-user>
+    <admin-password>CHANGE_ME</admin-password>
+  </authentication>
+  <mount>
+    <mount-name>/stream</mount-name>
+    <username>source</username>
+    <password>CHANGE_ME</password>
+    <bitrate>128</bitrate>
+    <type>application/mp3</type>
+    <public>1</public>
+    <stream-name>Jet Life Radio</stream-name>
+    <stream-description>Curren$y and the Jet Life Recordings catalog — 24/7</stream-description>
+    <genre>Hip-Hop</genre>
+  </mount>
+  <mount>
+    <mount-name>/stream.aac</mount-name>
+    <username>source</username>
+    <password>CHANGE_ME</password>
+    <bitrate>96</bitrate>
+    <type>audio/aac</type>
+    <public>1</public>
+    <stream-name>Jet Life Radio (AAC)</stream-name>
+  </mount>
+  <mount>
+    <mount-name>/live</mount-name>
+    <username>source</username>
+    <password>CHANGE_ME_DJ</password>
+    <hidden>1</hidden>
+  </mount>
+</icecast>

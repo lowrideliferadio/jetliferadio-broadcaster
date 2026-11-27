@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ET Broadcaster — Jet Life Radio</title><link rel="icon" href="assets/logo-bluehat-transparent-256.png"><link rel="stylesheet" href="style.css"></head>
+<body class="theme-livegold">
+<div class="rig">
+  <header class="top plate">
+    <i class="screw tl"></i><i class="screw bl"></i><i class="screw tr"></i><i class="screw br"></i>
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sideNav"><span></span><span></span><span></span></button>
+    <div class="brand">
+      <div class="logo"><img src="assets/logo-512.png" alt=""></div>
+      <div><div class="word">JET LIFE RADIO</div><div class="sub">ET BROADCASTER · CLOUD</div></div>
+    </div>
+    <div class="lcd hdr-lcd onair" id="onair"><div style="display:flex;align-items:center;gap:10px"><span class="bulb"></span>
+      <div><div class="digits glow-r" style="font-size:19px" id="onairTxt">ON AIR</div><div class="k glow-r" id="onairSrc" style="font-size:9px">AUTODJ</div></div></div></div>
+    <div class="lcd hdr-lcd np"><div class="k glow-c">NOW PLAYING · <span id="npShow">—</span></div>
+      <div style="display:flex;align-items:baseline;gap:10px"><div class="t glow-c" id="npT">—</div></div><div class="a" id="npA"></div></div>
+    <div class="lcd green hdr-lcd" style="width:178px;align-items:center"><div class="digits glow-g" style="font-size:26px" id="clock">00:00:00</div><div class="k glow-g" id="tz">CST · CHICAGO</div></div>
+    <a class="lcd amber hdr-lcd lisbox" id="lisBox" href="#listeners" title="Listeners — open the world map"><div class="k glow-a"><i class="pulse-dot"></i>LISTENERS</div><div class="digits glow-a" style="font-size:22px" id="lis">0</div><i class="delta" id="lisDelta"></i></a>
+    <div class="lcd amber hdr-lcd" style="width:104px"><div class="k glow-a">PEAK TODAY</div><div class="digits glow-a" style="font-size:19px" id="peak">0</div></div>
+    <div class="lcd gold hdr-lcd" style="width:104px"><div class="k glow-gold">ALL-TIME</div><div class="digits glow-gold" style="font-size:19px" id="peakAll">0</div></div>
+    <div class="kill" id="killTop" title="KILL — tap: cut live+mic · hold 2 s: OFF AIR · ⌘⇧K"><div class="dome">KILL</div><div class="cover"></div><div class="lbl">HOLD 2s = OFF AIR</div></div>
+  </header>
+
+  <div class="nav-backdrop" id="navBackdrop" hidden></div>
+  <nav class="side plate dark" id="sideNav"><i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <button type="button" class="nav-close" id="navClose" aria-label="Close menu">✕ Close</button>
+    <div class="grp silk">STATION</div>
+    <a href="#library" data-p="library"><i class="led"></i>Library</a>
+    <a href="#live" data-p="live"><i class="led"></i>Live Control</a>
+    <a href="#schedule" data-p="schedule"><i class="led"></i>Schedule</a>
+    <a href="#playblocks" data-p="playblocks"><i class="led"></i>Playblocks</a>
+    <a href="#rules" data-p="rules"><i class="led"></i>Separation Rules</a>
+    <a href="#events" data-p="events"><i class="led"></i>Scheduled Events</a>
+    <div class="grp silk">SYSTEM</div>
+    <a href="#listeners" data-p="listeners"><i class="led"></i>Listeners</a>
+    <a href="#health" data-p="health"><i class="led"></i>Health</a>
+    <a href="#widgets" data-p="widgets"><i class="led"></i>Widgets</a>
+    <a href="#settings" data-p="settings"><i class="led"></i>Settings</a>
+    <div class="navfoot">
+      <div class="silk" style="margin-bottom:6px">PROGRAM OUT</div><div class="vu" id="navL"></div><div class="vu" id="navR" style="margin:3px 0 10px"></div>
+      <div class="knobs"><div class="knob"><div class="ring" style="--v:52%"><img src="assets/knob.png" style="transform:rotate(-10deg)"></div><div class="silk">CROSSFADE</div></div><div class="knob"><div class="ring" style="--v:38%"><img src="assets/knob.png" style="transform:rotate(-60deg)"></div><div class="silk">DUCK</div></div></div>
+      <div class="grille" style="margin-bottom:12px"></div>
+      <div class="silk" style="display:flex;justify-content:space-between"><span>STORAGE</span><span id="stoTxt" style="color:#9ff0b6">—</span></div>
+      <div class="storage" id="sto" style="margin:6px 0 12px"></div>
+      <div class="silk" style="display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center">
+        <i class="led" id="ledIce"></i><span>ICECAST</span><i class="led" id="ledLiq"></i><span>AIR CHAIN</span><i class="led" id="ledLive"></i><span>DJ LIVE INPUT</span></div>
+    </div>
+  </nav>
+
+  <main class="plate dark">
+    <!-- LIBRARY -->
+    <section class="page" id="p-library">
+      <div class="ph"><h1>LIBRARY</h1><span class="sp"></span>
+        <input class="input search" id="q" placeholder="Search title, artist, album…" type="search" enterkeyhint="search">
+        <div class="seg"><button type="button" class="cap lit" data-v="all">All</button><button type="button" class="cap" data-v="7">7 days</button><button type="button" class="cap" data-v="30">30 days</button></div>
+        <label class="cap blue lit up-btn" style="--c:#2F6BFF">⬆ Upload<input type="file" id="up" multiple accept="audio/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/flac,audio/x-wav,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.mp4" hidden></label></div>
+      <div class="up-status silk" id="upStatus" hidden></div>
+      <div class="cols" style="grid-template-columns:236px 1fr 340px">
+        <div class="box plate tree" id="tree"></div>
+        <div class="box plate"><div class="lcd scroll" style="padding:0"><table class="grid" id="tracks"></table></div>
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="cap green lit" id="qAdd">＋ Queue next</button><button class="cap" id="qEnd">Add to end</button><button class="cap gold lit" id="editTags" type="button">Edit tags</button><button class="cap" id="bulkEdit" type="button">Bulk rename</button><button class="cap">Add to playlist</button><span class="sp" style="flex:1"></span><span class="silk" id="libCount"></span></div></div>
+        <div class="box plate"><h3><i class="led on blue"></i>QUEUE<span style="flex:1"></span><span class="silk" id="qInfo"></span></h3>
+          <div class="scroll" id="queue"></div><div class="groove"></div>
+          <h3><i class="led on amber"></i>HISTORY</h3><div class="scroll" id="hist" style="max-height:40%"></div></div>
+      </div>
+    </section>
+
+    <!-- LIVE CONTROL -->
+    <section class="page" id="p-live">
+      <div class="ph"><h1>LIVE CONTROL</h1><span class="sp"></span><button class="cap" id="skip">⏭ Skip track</button><button class="cap amber lit" id="toAuto">Hand back to AutoDJ</button></div>
+      <div class="cols" style="grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto auto minmax(160px,1fr)">
+        <div class="box plate" style="grid-column:1/-1"><h3>AIR CHAIN</h3>
+          <div class="chain">
+            <div class="node plate" id="nLive"><i class="led" id="lLive"></i><div class="nm">LIVE DJ</div><div class="silk" id="nLiveS">MAC STUDIO · HTTPS PUT</div></div><div class="wire" id="w1"></div>
+            <div class="node plate" id="nAuto"><i class="led"></i><div class="nm">AUTODJ</div><div class="silk" id="nAutoS">ROTATION · CROSSFADE</div></div><div class="wire" id="w2"></div>
+            <div class="node plate" id="nSafe"><i class="led"></i><div class="nm">SAFETY LOOP</div><div class="silk">STATION ID</div></div><div class="wire hot" id="w3"></div>
+            <div class="node plate" id="nOut"><i class="led on"></i><div class="nm">LIMITER</div><div class="silk">−16 LUFS · −1.5 dBTP</div></div><div class="wire hot" id="w4"></div>
+            <div class="node plate" id="nIce"><i class="led on"></i><div class="nm">ICECAST</div><div class="silk" id="mountsS">MP3 128 · AAC 96 · HLS</div></div>
+          </div></div>
+        <div class="box plate"><h3>KILL SWITCH</h3>
+          <div class="bigkill"><div class="kill" id="killBig"><div class="dome">KILL</div><div class="cover"></div><div class="lbl">LIFT COVER · TAP / HOLD 2s</div></div>
+            <div class="stage">
+              <div class="lcd" style="padding:12px 14px"><div class="silk">STATE</div><div class="digits glow-g" style="font-size:22px" id="killState">NORMAL</div><div class="sub2" id="killDesc">Live input armed · AutoDJ standby</div></div>
+              <div style="display:flex;gap:8px"><button class="cap red" id="kSafe">TAP · CUT LIVE + MIC</button><button class="cap red" id="kOff">CONFIRM · OFF AIR</button><button class="cap green lit" id="kRestore">RESTORE</button></div>
+              <div class="silk" style="opacity:.8">Server-side: works even if the Mac app is closed or crashed. Shortcut ⌘⇧K (tap) · ⌘⇧⌥K (off air). Every action is logged.</div>
+            </div></div></div>
+        <div class="box plate"><h3>ON AIR NOW</h3>
+          <div style="display:flex;gap:14px;align-items:center"><img class="art" id="lvArt" src="assets/art-0.jpg" style="width:92px;height:92px">
+            <div style="flex:1;min-width:0"><div class="ttl" id="lvT" style="font-size:18px">—</div><div class="sub2" id="lvA" style="font-size:13px">—</div>
+              <div class="lcd amber" style="padding:6px 10px;margin-top:8px;display:flex;justify-content:space-between"><span class="silk glow-a">REMAINING</span><span class="digits glow-a" id="lvRem" style="font-size:20px">-0:00</span></div></div></div>
+          <div class="silk" style="margin:12px 0 4px">PROGRAM L / R</div><div class="vu" id="vuL"></div><div class="vu" id="vuR" style="margin-top:4px"></div></div>
+        <div class="box plate" style="grid-column:1/-1;flex:none;min-height:min-content" id="fixOps"><h3><i class="led on amber"></i>STREAM FIX<span style="flex:1"></span><button class="cap amber lit" id="autoFix">⚡ AUTO FIX</button></h3>
+          <div id="fixHealth" style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:10px"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <span class="silk">REBUFFER</span><button class="cap" data-op="rebuffer" data-level="normal">Normal</button><button class="cap" data-op="rebuffer" data-level="safe">Safe</button><button class="cap" data-op="rebuffer" data-level="max">Max</button>
+            <span style="width:12px"></span><button class="cap" data-op="reconnect">Reconnect source</button><button class="cap" data-op="restart_autodj">Restart AutoDJ</button><button class="cap" data-op="skip">Skip bad track</button>
+            <button class="cap" data-op="safety_on">Safety loop ON</button><button class="cap" data-op="safety_off">Safety loop OFF</button><span style="flex:1"></span><button class="cap red" data-op="restart_icecast" title="Last resort">Restart Icecast ⚠</button></div>
+          <pre id="fixLog" class="lcd green" style="margin:10px 0 0;padding:8px 10px;max-height:110px;overflow:auto;font:600 12px/1.45 ui-monospace,monospace;color:#8dffae;white-space:pre-wrap;min-height:40px"></pre></div>
+        <div class="box plate" style="grid-column:1/-1;min-height:180px"><h3>LISTENERS · LAST 24 H<span style="flex:1"></span><span class="silk" id="gInfo"></span></h3><div class="lcd" style="flex:1;padding:6px"><canvas class="graph" id="g1"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- SCHEDULE -->
+    <section class="page" id="p-schedule">
+      <div class="ph"><h1>SCHEDULE</h1><span class="sp"></span>
+        <div class="seg" id="calView"><button class="cap" data-v="1">Day</button><button class="cap" data-v="4">4 Days</button><button class="cap lit" data-v="7">Week</button><button class="cap" data-v="30">Month</button></div>
+        <button class="cap blue lit">＋ New show</button></div>
+      <div class="box plate" style="height:calc(100% - 52px)"><div class="cal lcd" id="cal"></div></div>
+    </section>
+
+    <section class="page" id="p-playblocks"><div class="ph"><h1>PLAYBLOCKS</h1><span class="sp"></span><button class="cap blue lit">＋ New playblock</button></div><div class="cols" id="pbs" style="grid-template-columns:repeat(3,1fr);height:auto"></div></section>
+    <section class="page" id="p-rules"><div class="ph"><h1>SEPARATION RULES</h1></div><div class="box plate" style="max-width:640px"><div class="kv" id="rules"></div><div style="margin-top:14px"><button class="cap green lit" id="saveRules">Save rules</button></div></div></section>
+    <section class="page" id="p-events"><div class="ph"><h1>SCHEDULED EVENTS</h1></div><div class="box plate"><table class="grid" id="evs"></table></div></section>
+    <section class="page" id="p-listeners">
+      <div class="ph"><h1>LISTENERS</h1><span class="exdata" id="exData">EXAMPLE DATA</span><span class="sp"></span>
+        <div class="seg" id="geoDays"><button class="cap lit" data-v="1">Today</button><button class="cap" data-v="7">7 days</button><button class="cap" data-v="30">30 days</button></div></div>
+      <div class="cols geo-cols">
+        <div class="box plate mapbox"><h3><i class="led on blue"></i>LIVE WORLD MAP<span style="flex:1"></span><span class="silk" id="mapInfo"></span></h3>
+          <div class="lcd globe" id="globe"><img src="assets/world-dots.png" alt=""><canvas id="mapc"></canvas><div class="maptip" id="mapTip"></div>
+            <div class="legend silk"><i style="--s:6px"></i>1–9<i style="--s:10px"></i>10–49<i style="--s:15px"></i>50+</div></div></div>
+        <div class="box plate counters"><h3><i class="led on amber"></i>AUDIENCE</h3>
+          <div class="lcd amber bigc"><div class="k glow-a">LISTENING NOW</div><div class="digits glow-a" id="gNow">0</div></div>
+          <div class="lcd amber bigc sm"><div class="k glow-a">PEAK TODAY</div><div class="digits glow-a" id="gPeak">0</div></div>
+          <div class="lcd gold bigc sm"><div class="k glow-gold">ALL-TIME PEAK</div><div class="digits glow-gold" id="gAll">0</div></div>
+          <div class="groove"></div><h3><i class="led on green"></i>REGIONS</h3><div id="gRegions" class="bars"></div></div>
+        <div class="box plate"><h3><i class="led on blue"></i>TOP COUNTRIES</h3><div id="gCountries" class="bars"></div></div>
+        <div class="box plate"><h3><i class="led on blue"></i>TOP CITIES</h3><div id="gCities" class="bars"></div></div>
+        <div class="box plate"><h3><i class="led on amber"></i>SESSION LENGTH</h3><div id="gHist" class="hist"></div></div>
+      </div>
+      <div class="attrib silk">City / country aggregates only · listener IP addresses are never stored or shown · <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0) · map data: Natural Earth</div>
+    </section>
+
+    <section class="page" id="p-health">
+      <div class="ph"><h1>HEALTH</h1></div>
+      <div class="cols" style="grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr">
+        <div class="box plate"><h3>STREAM</h3><div class="kv" id="hStream"></div></div>
+        <div class="box plate"><h3>SERVER</h3><div class="kv" id="hSrv"></div></div>
+        <div class="box plate"><h3>AUDIT LOG</h3><div class="scroll" id="hAudit" style="max-height:160px"></div></div>
+        <div class="box plate" style="grid-column:1/-1"><h3>LISTENERS / PEAK</h3><div class="lcd" style="flex:1;padding:6px"><canvas class="graph" id="g2"></canvas></div></div>
+      </div></section>
+    <section class="page" id="p-widgets"><div class="ph"><h1>WIDGETS</h1></div>
+      <div class="cols" style="grid-template-columns:1fr 1fr;height:auto">
+        <div class="box plate"><h3>EMBEDDABLE PLAYER</h3><iframe id="wPrev" style="border:0;width:100%;height:150px;border-radius:12px" src="embed/player.html"></iframe><div class="lcd code" id="wCode1"></div></div>
+        <div class="box plate"><h3>LISTEN LINKS</h3><div class="kv" id="wLinks"></div><h3 style="margin-top:14px">NOW-PLAYING + REQUEST FORM</h3><div class="lcd code" id="wCode2"></div></div>
+      </div></section>
+    <section class="page" id="p-settings"><div class="ph"><h1>SETTINGS</h1></div>
+      <div class="box plate" style="max-width:720px"><h3>THEME</h3><div class="seg" id="themes"><button class="cap" data-t="et">ET Blue</button><button class="cap" data-t="livegold">Live Gold</button><button class="cap" data-t="jetlife">Jet Life</button><button class="cap" data-t="neonvapor">Neon Vapor</button><button class="cap" data-t="spblack">SP Black</button><button class="cap" data-t="flnight">FL Night</button></div>
+      <div class="groove"></div><div class="kv" id="sets"></div><div style="margin-top:12px"><button class="cap" id="logout">Log out</button></div></div></section>
+  </main>
+</div>
+<div class="banner-off lcd red glow-r">■ OFF AIR — OUTPUTS STOPPED · PRESS RESTORE</div>
+
+<div id="tagModal" class="tag-modal" hidden>
+  <form class="plate box tag-card" id="tagForm">
+    <h2 id="tagModalTitle">Edit tags</h2>
+    <p class="sub2" id="tagModalHint">Renames are saved on the station and used for Icecast now-playing, the public site, and On Air Now.</p>
+    <div id="tagSingle">
+      <label class="silk">Title<input class="input" id="tagTitle" maxlength="200" autocomplete="off"></label>
+      <label class="silk">Artist<input class="input" id="tagArtist" maxlength="200" autocomplete="off"></label>
+    </div>
+    <div id="tagBulk" hidden>
+      <label class="silk">Set artist on all selected<input class="input" id="tagArtistAll" maxlength="200" placeholder="Leave blank to keep each track’s artist" autocomplete="off"></label>
+      <div class="scroll tag-bulk-list" id="tagBulkList"></div>
+    </div>
+    <div class="tag-actions">
+      <button type="submit" class="cap green lit" id="tagSave">Save names</button>
+      <button type="button" class="cap" id="tagCancel">Cancel</button>
+      <span class="sub2" id="tagErr" role="alert"></span>
+    </div>
+  </form>
+</div>
+
+<div class="login"><form class="plate box login-card" id="loginF"><div class="brand" style="min-width:0"><div class="logo"><img src="assets/logo-512.png" alt=""></div><div><div class="word" style="font-size:20px">JET LIFE RADIO</div><div class="sub">ET BROADCASTER</div></div></div>
+  <input class="input" id="user" name="username" placeholder="Account (owner)" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next"><input class="input" type="password" id="pw" name="password" placeholder="Password" autocomplete="current-password" enterkeyhint="go"><input class="input" id="totp" name="totp" hidden inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" enterkeyhint="go"><button type="submit" class="cap blue lit" id="loginBtn">Sign in</button><div class="sub2" id="loginErr" role="alert"></div></form></div>
+<script src="demo.js"></script><script src="app.js"></script>
+</body></html>

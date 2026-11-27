@@ -1,0 +1,26 @@
+# Example Caddy site for stream.jetliferadio.com
+# Replace CHANGE_ME_IP with the Jet Life stream server (a second stack, not the live Lowride process).
+# Do not point this at the live Lowride Icecast until you have a fully separate station stack.
+# TLS is automatic once DNS for stream.jetliferadio.com is live.
+
+stream.jetliferadio.com {
+	handle /stream {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /stream.aac {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /hls/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /status-json.xsl {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}
