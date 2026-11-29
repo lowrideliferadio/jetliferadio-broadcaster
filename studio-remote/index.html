@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0a10">
+<meta name="referrer" content="same-origin">
+<title>Studio · Jet Life Radio</title>
+<link rel="icon" href="assets/favicon-32.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/remote.css?v=20261129-jl1">
+</head>
+<body>
+<!-- ============ LOGIN ============ -->
+<section id="login" class="login" hidden>
+  <div class="unit">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <div class="unit-top"><img src="assets/logo-96.webp" alt="" width="40" height="40"><div><b>JET LIFE</b><small>ET-9000 STUDIO REMOTE</small></div><i class="led"></i></div>
+    <div class="vfd-win"><canvas id="loginVfd" data-w="600" data-h="120"></canvas><i class="glass"></i></div>
+    <form id="pwForm" class="lform" autocomplete="on">
+      <label>Account<input id="lUser" name="username" autocomplete="username" value="owner" autocapitalize="off" spellcheck="false"></label>
+      <label>Password<input id="lPass" name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+      <button class="key big blue" type="submit">SIGN IN</button>
+      <button class="key ghost" type="button" id="pkBtn">⌁ SIGN IN WITH PASSKEY</button>
+    </form>
+    <form id="totpForm" class="lform" hidden autocomplete="one-time-code">
+      <label>6-digit code from your authenticator app<input id="lCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" class="code"></label>
+      <button class="key big blue" type="submit">VERIFY</button>
+      <button class="key ghost" type="button" id="pk2Btn" hidden>⌁ USE PASSKEY INSTEAD</button>
+    </form>
+    <p id="lMsg" class="lmsg" role="alert"></p>
+    <p class="fine">HTTPS only · sessions are httpOnly + Secure · too many attempts lock the account</p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <header class="head">
+    <div class="head-unit">
+      <div class="vfd-win"><canvas id="headVfd" data-w="760" data-h="132"></canvas><i class="glass"></i></div>
+      <div class="head-side">
+        <button class="kill" id="killBtn" aria-label="KILL: tap = safe, hold 2 s = off air"><b>KILL</b><small>TAP SAFE · HOLD 2s OFF</small><i></i></button>
+        <button class="key sm" id="restoreBtn" hidden>RESTORE</button>
+      </div>
+    </div>
+    <div class="status-row"><span id="sAir" class="pill">AIR</span><span id="sLive" class="pill">LIVE IN</span><span id="sStudio" class="pill">MAC STUDIO</span><span id="sWs" class="pill">LINK</span><button id="menuUser" class="pill user"></button></div>
+  </header>
+
+  <main id="views">
+    <!-- ON AIR -->
+    <section data-view="air" class="view">
+      <div class="card np"><div class="art" id="npArt">ART</div><div><small id="npSrc">AUTO DJ</small><b id="npTitle">—</b><span id="npArtist"></span>
+        <div class="prog"><i id="npBar"></i></div><small id="npTime"></small></div></div>
+      <div class="grid3">
+        <div class="stat"><b id="lisNow">0</b><small>LISTENING</small></div><div class="stat"><b id="lisPeak">0</b><small>PEAK TODAY</small></div><div class="stat gold"><b id="lisAll">0</b><small>ALL-TIME</small></div>
+      </div>
+      <div class="keys">
+        <button class="key blue" data-do="skip">⏭ SKIP</button><button class="key" data-do="jingle">♪ JINGLE NEXT</button>
+        <button class="key" data-do="id">ID NEXT</button><button class="key" data-do="jinglenow">♪ JINGLE NOW</button>
+      </div>
+      <h3>Mac studio</h3>
+      <div class="card studio" id="studioCard"></div>
+      <h3>Rotation</h3>
+      <div class="card"><div id="rotInfo" class="muted"></div><div class="row"><select id="rotSel"></select><button class="key sm" id="rotGo">SWITCH NOW</button><button class="key sm ghost" id="rotClear">BACK TO SCHEDULE</button></div></div>
+    </section>
+
+    <!-- SET LIST -->
+    <section data-view="set" class="view" hidden>
+      <div class="row tabs"><button class="seg on" data-sub="queue">Queue</button><button class="seg" data-sub="up">Up next (AutoDJ)</button><button class="seg" data-sub="hist">History</button></div>
+      <div class="card add"><input id="addQ" placeholder="Add from library…" autocomplete="off"><ul id="addList" class="pick"></ul></div>
+      <ol id="queue" class="list drag" data-sub-view="queue"></ol>
+      <ol id="upcoming" class="list" data-sub-view="up" hidden></ol>
+      <ol id="history" class="list" data-sub-view="hist" hidden></ol>
+    </section>
+
+    <!-- LIBRARY -->
+    <section data-view="lib" class="view" hidden>
+      <div id="drop" class="drop"><input id="files" type="file" multiple accept=".mp3,.wav,.flac,.aac,.m4a,audio/*" hidden>
+        <b>Drop music here</b><span>or <button class="link" id="pickFiles">choose files</button> · mp3 wav flac aac m4a · resumable</span>
+        <div class="row"><select id="upType"><option value="music">Music</option><option value="jingle">Jingle</option><option value="id">Station ID</option><option value="promo">Promo</option><option value="sfx">Sound FX</option><option value="commercial">Commercial</option></select>
+          <input id="upCat" placeholder="Category (e.g. Oldies)"></div></div>
+      <ul id="uploads" class="uploads"></ul>
+      <div class="card storage" id="storage"></div>
+      <div class="row"><input id="libQ" placeholder="Search title, artist, album, category" autocomplete="off"><select id="libType"><option value="">All</option><option>music</option><option>jingle</option><option>id</option><option>promo</option><option>sfx</option></select></div>
+      <ul id="lib" class="list"></ul>
+    </section>
+
+    <!-- PLAYLISTS -->
+    <section data-view="pl" class="view" hidden>
+      <div class="row"><input id="plNew" placeholder="New playlist name"><button class="key sm" id="plAdd">CREATE</button></div>
+      <ul id="pls" class="list"></ul>
+      <div id="plOpen" hidden><h3 id="plName"></h3><ol id="plTracks" class="list drag"></ol></div>
+      <h3>Playblocks</h3><ul id="pbs" class="list"></ul>
+    </section>
+
+    <!-- VIDEO -->
+    <section data-view="vid" class="view" hidden>
+      <div class="drop" id="vdrop"><input id="vfiles" type="file" accept=".mp4,.webm,video/mp4,video/webm" multiple hidden><b>Upload clips for the video deck</b><span>mp4 / webm · converted to H.264 + poster · <button class="link" id="vpick">choose files</button></span></div>
+      <ul id="vuploads" class="uploads"></ul>
+      <div class="card storage" id="vstorage"></div>
+      <ol id="vids" class="list drag"></ol>
+    </section>
+
+    <!-- STREAM FIX -->
+    <section data-view="fix" class="view" hidden>
+      <div class="card health" id="health"></div>
+      <button class="key big gold" id="autofix">⚡ AUTO FIX</button>
+      <p class="muted small">Diagnoses lag, the empty DJ-live poll, memory, and two things mixed at once. Stops a failing /live poll if it is causing lag. Reconnects or restarts AutoDJ only if the encoder is actually dead. Does not restart Icecast and does not skip the song.</p>
+      <div class="fixgrid">
+        <div class="fx"><b>1 · REBUFFER</b><small>Bigger Icecast burst + queue for shaky connections</small><div class="row"><button class="key sm" data-op="rebuffer" data-level="normal">NORMAL</button><button class="key sm" data-op="rebuffer" data-level="safe">SAFE</button><button class="key sm" data-op="rebuffer" data-level="max">MAX</button></div></div>
+        <div class="fx"><b>2 · RECONNECT SOURCE</b><small>Liquidsoap re-connects to Icecast (≈1 s, listeners ride the burst)</small><button class="key sm" data-op="reconnect">RECONNECT</button></div>
+        <div class="fx"><b>3 · RESTART AUTODJ</b><small>Safety loop on air, then a clean Liquidsoap restart</small><button class="key sm" data-op="restart_autodj">RESTART</button></div>
+        <div class="fx warn"><b>4 · RESTART ICECAST</b><small>Last resort — every listener disconnects; players reconnect by themselves</small><button class="key sm red" data-op="restart_icecast">RESTART</button></div>
+        <div class="fx"><b>5 · SKIP BAD TRACK</b><small>Skip what is on air now</small><button class="key sm" data-op="skip">SKIP</button></div>
+        <div class="fx"><b>6 · SAFETY LOOP</b><small>Force the safety loop on air</small><div class="row"><button class="key sm" data-op="safety_on">ON</button><button class="key sm" data-op="safety_off">OFF</button></div></div>
+      </div>
+      <pre id="fixLog" class="log"></pre>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-view="set2" class="view" hidden>
+      <div class="row tabs sttabs"><button class="seg on" data-st="look">Colours</button><button class="seg" data-st="bg">Background</button><button class="seg" data-st="hero">Deck Pic</button><button class="seg" data-st="player">Player Logo</button><button class="seg" data-st="home">Homepage</button><button class="seg" data-st="sec">Security</button></div>
+      <div class="settings-wrap">
+        <div class="settings">
+          <div data-st-view="look">
+            <fieldset class="quick"><legend>Page background colour</legend>
+              <p class="muted small">Tap a colour, then SAVE &amp; PUBLISH. This changes the whole page behind the decks on phone and computer.</p>
+              <div class="swatches" id="bgSw"></div>
+              <label class="bigpick">Any colour<input type="color" id="bgQuick"></label>
+              <small class="muted" id="bgQuickNote"></small></fieldset>
+            <h3>Colour scheme</h3><div class="schemes" id="schemes"></div>
+            <div class="colors">
+              <label>Accent<input type="color" data-k="theme.accent"></label><label>Accent 2<input type="color" data-k="theme.accent2"></label><label>Edge fade<input type="color" data-k="theme.bg"></label>
+              <label>Night Rider VFD<input type="color" data-k="theme.vfd.nightrider"></label><label>Multi-CD VFD<input type="color" data-k="theme.vfd.multicd"></label>
+              <label>Stack VFD<input type="color" data-k="theme.vfd.stack"></label><label>Touch screen<input type="color" data-k="theme.vfd.touch"></label>
+            </div>
+          </div>
+          <div data-st-view="bg" hidden>
+            <div class="row tabs bgdev"><button class="seg on" data-bgdev="desktop" type="button">DESKTOP</button><button class="seg" data-bgdev="mobile" type="button">PHONE</button></div>
+            <label class="chk"><input type="checkbox" id="bgSame"> Phones use the same background as desktop</label>
+            <div class="row tabs bgtype"><button class="seg" type="button" data-bgtype="preset">Presets</button><button class="seg" type="button" data-bgtype="color">Colour</button><button class="seg" type="button" data-bgtype="gradient">Gradient</button><button class="seg" type="button" data-bgtype="image">Image</button><button class="seg" type="button" data-bgtype="video">Video</button></div>
+            <div id="bgPresets" class="bgpresets" data-bgpane="preset"></div>
+            <div class="colors" data-bgpane="color gradient"><label>Colour<input type="color" data-bgk="color"></label><label data-bgpane="gradient">Colour 2<input type="color" data-bgk="color2"></label>
+              <label data-bgpane="gradient" class="rng">Angle <output data-bgo="angle"></output><input type="range" min="0" max="360" step="5" data-bgk="angle"></label></div>
+            <div data-bgpane="image video" class="bgmedia"><button class="key sm" type="button" id="bgUpload">UPLOAD <span data-bgo="kind">IMAGE</span></button><input type="file" id="bgFile" hidden accept="image/png,image/jpeg,image/webp,video/mp4,video/webm">
+              <small class="muted" id="bgUrl">No file yet. JPG/PNG/WebP or MP4/WebM, max 25 MB. Videos play muted and loop.</small></div>
+            <fieldset><legend>Adjust</legend>
+              <label class="rng">Dim <output data-bgo="dim"></output><input type="range" min="0" max="90" data-bgk="dim"></label>
+              <label class="rng">Blur <output data-bgo="blur"></output><input type="range" min="0" max="24" data-bgk="blur"></label>
+              <div class="colors"><label>Tint colour<input type="color" data-bgk="overlay"></label></div>
+              <label class="rng">Tint strength <output data-bgo="overlay_op"></output><input type="range" min="0" max="90" data-bgk="overlay_op"></label>
+            </fieldset>
+          </div>
+          <div data-st-view="hero" hidden>
+            <h3>Picture on top of the deck</h3>
+            <div class="heropv"><img id="heroPv" alt="Picture on top of the deck"></div>
+            <p class="muted small" id="heroNote"></p>
+            <button class="key big blue" type="button" id="heroPick">CHOOSE A NEW PICTURE</button><input type="file" id="heroFile" hidden accept="image/*">
+            <button class="key big ghost" type="button" id="heroReset">USE THE ORIGINAL (JET LIFE LOGO)</button>
+            <small class="muted">JPG, PNG or WebP from your phone or computer (max 25 MB). PNG keeps a see-through background. Nothing changes on the site until you tap SAVE &amp; PUBLISH.</small>
+          </div>
+          <div data-st-view="player" hidden>
+            <h3>Lock screen and mini player</h3>
+            <p class="muted small">This picture shows on your phone’s lock screen and Control Center when the stream is playing, and in the small player at the bottom of the site.</p>
+            <div class="playerpv">
+              <div class="playerpv-lock"><span class="playerpv-label">LOCK SCREEN</span><img id="playerPvLock" alt="Lock screen player picture"></div>
+              <div class="playerpv-mini"><span class="playerpv-label">BOTTOM OF THE SITE</span><img id="playerPvMini" alt="Mini player picture"></div>
+            </div>
+            <p class="muted small" id="playerNote"></p>
+            <button class="key big blue" type="button" id="playerPick">CHOOSE A NEW PICTURE</button><input type="file" id="playerFile" hidden accept="image/*">
+            <button class="key big ghost" type="button" id="playerReset">USE THE ORIGINAL</button>
+            <small class="muted">JPG, PNG or WebP from your phone or computer (max 25 MB). PNG keeps a see-through background. The same picture is used for both places. Nothing changes on the site until you tap SAVE &amp; PUBLISH. After you publish, stop the stream and hit play again if your phone still shows the old lock-screen picture.</small>
+          </div>
+          <div data-st-view="home" hidden>
+            <label>Station name<input data-k="station" maxlength="60"></label><label>Tagline<input data-k="tagline" maxlength="160"></label>
+            <label>Hero text<input data-k="hero_text" maxlength="160" placeholder="(optional)"></label>
+            <fieldset><legend>Announcement banner</legend><label class="chk"><input type="checkbox" data-k="banner.enabled"> Show banner</label><label>Text<input data-k="banner.text" maxlength="200"></label><label>Link<input data-k="banner.link" placeholder="https://…"></label></fieldset>
+            <fieldset><legend>Decks</legend><div id="deckChecks" class="chips"></div><label>Default deck<select data-k="decks.default" id="deckDefault"></select></label></fieldset>
+            <fieldset><legend>Preset buttons 1–6</legend><div id="presetEd" class="presets"></div></fieldset>
+            <fieldset><legend>Socials</legend><div id="socialEd"></div><button class="key sm ghost" id="socialAdd" type="button">+ ADD</button></fieldset>
+            <fieldset><legend>Logo</legend><label>Logo URL<input data-k="logo" placeholder="https://… (upload below)"></label>
+              <input type="file" id="assetFile" accept="image/png,image/jpeg,image/webp"><small class="muted">Uploads return a URL you can paste above. Backgrounds: see the Background tab.</small></fieldset>
+            <fieldset><legend>Video deck</legend><label class="chk"><input type="checkbox" data-k="video.enabled"> Show video deck</label><label class="chk"><input type="checkbox" data-k="video.loop"> Loop</label><label class="chk"><input type="checkbox" data-k="video.shuffle"> Shuffle</label></fieldset>
+            <fieldset><legend>Schedule note</legend><input data-k="schedule_note" maxlength="160" placeholder="e.g. Times are Central"></fieldset>
+            <fieldset><legend>SEO</legend><label>Title<input data-k="seo.title" maxlength="70"></label><label>Description<textarea data-k="seo.description" maxlength="170" rows="2"></textarea></label></fieldset>
+          </div>
+          <div data-st-view="sec" hidden>
+            <div class="card" id="secInfo"></div>
+            <button class="key sm" id="totpSetup">SET UP AUTHENTICATOR (TOTP)</button>
+            <div id="totpBox" hidden><p class="muted small">Add this secret in your authenticator app, then enter a code.</p><code id="totpSecret"></code><input id="totpCode" inputmode="numeric" maxlength="6" placeholder="123456"><button class="key sm" id="totpEnable">ENABLE</button></div>
+            <button class="key sm" id="pkAdd">ADD A PASSKEY ON THIS DEVICE</button>
+            <button class="key sm ghost" id="logout">SIGN OUT</button>
+          </div>
+          <div class="savebar"><button class="key blue" id="save">SAVE &amp; PUBLISH</button><button class="key ghost" id="undo">UNDO</button><select id="hist"></select></div>
+        </div>
+        <div class="preview"><div class="pv-head">LIVE PREVIEW <small>(draft — not published until you save)</small></div><div class="pv-box"><iframe id="pv" title="Homepage preview" loading="lazy"></iframe></div></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fkeys" aria-label="Sections">
+    <button data-go="air" class="on"><b>F1</b>ON AIR</button><button data-go="set"><b>F2</b>SET LIST</button><button data-go="lib"><b>F3</b>LIBRARY</button>
+    <button data-go="pl"><b>F4</b>PLAYLISTS</button><button data-go="vid"><b>F5</b>VIDEO</button><button data-go="fix"><b>F6</b>FIX</button><button data-go="set2"><b>F7</b>SETTINGS</button>
+  </nav>
+</div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="js/vfd.js"></script><script src="js/remote.js?v=20261129-jl1"></script>
+</body>
+</html>

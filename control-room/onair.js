@@ -47,7 +47,7 @@
    return true}}registerProcessor('oa-pitch',OAPitch)`;
 
   async function build() {
-    if (A) { if (A.ctx.state !== 'running') await A.ctx.resume(); return A; }
+    if (A) { if (A.ctx.state !== 'running') await Promise.race([A.ctx.resume(), new Promise(r => setTimeout(r, 2500))]); return A; }
     const ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
     const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; };
     const bq = (type, f, q = .7, gain = 0) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.gain.value = gain; return n; };
@@ -58,6 +58,8 @@
     a.split = ctx.createChannelSplitter(2); a.airOut.connect(a.split);
     a.anL = ctx.createAnalyser(); a.anR = ctx.createAnalyser(); a.anL.fftSize = a.anR.fftSize = 1024; a.split.connect(a.anL, 0); a.split.connect(a.anR, 1);
     a.dest = ctx.createMediaStreamDestination(); a.dest.channelCount = 2; a.airOut.connect(a.dest);
+    // inaudible keep-alive tone so the recorder always gets samples (Safari stalls MediaRecorder on a silent graph)
+    try { const ko = ctx.createOscillator(); ko.frequency.value = 30; const kg = ctx.createGain(); kg.gain.value = 0.0003; ko.connect(kg).connect(a.dest); ko.start(); a.keep = ko; } catch (e) {}
     a.mon = g(1); a.mon.connect(ctx.destination);
     // MUSIC bed: <audio> → fader → duck → air + monitor
     a.music = $('#oaMusicEl'); a.musicSrc = ctx.createMediaElementSource(a.music);
@@ -331,17 +333,21 @@
     if (!confirm('GO LIVE from this browser? AutoDJ steps aside and listeners hear your mic, drops and music bed.')) return;
     const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4'];
     const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!mime) return setMode('error', 'This browser cannot record audio for streaming (MediaRecorder missing).');
+    if (A && A.ctx.state !== 'running') { try { await Promise.race([A.ctx.resume(), new Promise(r => setTimeout(r, 2500))]); } catch (e) {} }
+    if (A && A.ctx.state !== 'running') return setMode('error', 'Audio is asleep on this device (' + A.ctx.state + '). Tap ARM AUDIO / the screen, then press GO LIVE again.');
     setMode('connecting', 'Opening the live line…');
     const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/live-source?mime=' + encodeURIComponent(mime)); ws.binaryType = 'arraybuffer'; L.ws = ws; L.bytes = 0;
-    let opened = false;
-    ws.onopen = () => { opened = true;
+    let opened = false; clearTimeout(L.wd); clearInterval(L.wd2);
+    L.wd = setTimeout(() => { if (S.mode === 'connecting') { setMode('error', opened ? `Connected but the station never confirmed (${(L.bytes / 1024).toFixed(0)} KB sent). Check the mic / audio permission and try again.` : 'Could not reach the live line in 12 s. Check your connection and sign-in, then try again.'); stopRec(); try { ws.close(); } catch (e) {} } }, 12000);
+    ws.onopen = () => { opened = true; L.sentAt = Date.now(); $('#oaStateSub').textContent = 'Line open — starting the encoder…';
+      L.wd2 = setInterval(() => { if (S.mode === 'live' && Date.now() - L.lastData > 6000) { setMode('error', 'Audio stopped flowing from this browser (screen locked or audio asleep?). Press GO LIVE again.'); stopRec(); try { ws.close(); } catch (e) {} } }, 2000);
       const rec = new MediaRecorder(A.dest.stream, {mimeType: mime, audioBitsPerSecond: 192000}); L.rec = rec;
-      rec.ondataavailable = async e => { if (e.data.size && ws.readyState === 1) { ws.send(await e.data.arrayBuffer()); L.bytes += e.data.size; } };
+      L.lastData = Date.now(); rec.ondataavailable = async e => { if (e.data.size && ws.readyState === 1) { ws.send(await e.data.arrayBuffer()); L.bytes += e.data.size; L.lastData = Date.now(); if (S.mode === 'connecting') $('#oaStateSub').textContent = `Line open — ${(L.bytes / 1024).toFixed(0)} KB sent, waiting for the station…`; } };
       rec.start(250); L.t0 = Date.now(); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.type === 'status' && m.state === 'live') { setMode('live', 'Live from this browser'); clearInterval(L.timer); L.timer = setInterval(tick, 500); toast('You are LIVE'); }
+      if (m.type === 'status' && m.state === 'live') { clearTimeout(L.wd); setMode('live', 'Live from this browser'); clearInterval(L.timer); L.timer = setInterval(tick, 500); toast('You are LIVE'); }
       else if (m.type === 'error') { setMode('error', 'Server said: ' + m.detail); stopRec(); } };
-    ws.onclose = ev => { stopRec(); clearInterval(L.timer); L.ws = null;
+    ws.onclose = ev => { stopRec(); clearInterval(L.timer); clearTimeout(L.wd); clearInterval(L.wd2); L.ws = null;
       if (S.mode === 'live') setMode('idle', 'Live ended — AutoDJ is back');
       else if (!opened) setMode('error', 'Browser GO LIVE is not switched on at the station yet (live relay missing). Use “Mac app” or ask Rosco to finish the server step.');
       else if (S.mode !== 'error') setMode('idle', 'Live line closed'); };
