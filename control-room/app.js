@@ -456,3 +456,9 @@ $('#globe')?.addEventListener('mousemove', e => { const r = mapRect(), b = $('#g
 $$('#geoDays button').forEach(b => b.onclick = () => { $$('#geoDays button').forEach(x => x.classList.toggle('lit', x === b)); GEO_DAYS = +b.dataset.v; loadGeo(); });
 if (DEMO) document.body.classList.add('demo');
 if (DEMO) setInterval(() => { if (LAST_LIS == null) return; const d = [3, -1, 2, 1, -2, 4][Math.floor(Date.now() / 3000) % 6]; setListeners(LAST_LIS + d, 1173, 2406); }, 3000);
+
+/* UI size toggle (Compact/Normal), remembered */
+(function () { const b = document.getElementById('uiSize'); if (!b) return; const root = document.documentElement;
+  const paint = () => { b.textContent = 'UI size: ' + (root.classList.contains('ui-compact') ? 'Compact' : 'Normal'); };
+  b.onclick = () => { const on = root.classList.toggle('ui-compact'); try { localStorage.setItem('ui.size', on ? 'compact' : 'normal'); } catch (e) {} paint(); };
+  paint(); })();

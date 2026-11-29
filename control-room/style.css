@@ -553,3 +553,7 @@ body.oa-live .nav-onair .led{--l:var(--red)}body.oa-live .nav-onair .led{backgro
 .vid-prev-in{width:min(820px,96vw)}.vid-prev-in video{width:100%;border-radius:8px;background:#000;max-height:70vh}
 @media (max-width:640px){.vid-row{grid-template-columns:auto 96px minmax(0,1fr);grid-template-areas:"g t m" "g s a"}.vid-row .num{display:none}
   .vid-row .grip{grid-area:g}.vid-thumb{grid-area:t;width:96px;height:54px}.vid-meta{grid-area:m}.vid-sw{grid-area:s}.vid-acts{grid-area:a;justify-content:flex-end}}
+
+/* Compact UI scale for laptops (toggle in the sidebar; remembered) */
+html.ui-compact{zoom:.8}
+#uiSize{width:100%;margin-top:6px}
